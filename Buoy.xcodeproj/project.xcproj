@@ -49,7 +49,7 @@
           "script": [
             "# The SVG is the only source of the app icon.",
             "set -e",
-            "iconset=\"$DERIVED_FILE_DIR/AppIcon.iconset\"",
+            "iconset=\"$TARGET_TEMP_DIR/AppIcon.iconset\"   # not DERIVED_FILE_DIR, which the script sandbox blocks",
             "mkdir -p \"$iconset\"",
             "for size in 16 32 128 256 512; do",
             "  sips -s format png -z $size $size \"$SCRIPT_INPUT_FILE_0\" --out \"$iconset/icon_${size}x$size.png\" >/dev/null",
