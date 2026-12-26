@@ -1,7 +1,12 @@
+<div align="center">
+
 <img src="icon/AppIcon.svg" width="128" alt="">
 
 # Buoy
 
-macOS turns down your videos and music when you're on a call. Buoy keeps them at normal volume.
+macOS turns down your videos and music when you're on a call.<br>
+**Buoy keeps them at normal volume.**
 
-<img src="docs/effect.svg" width="720" alt="Two sound waves from a playing video. Without Buoy, the sound shrinks to almost nothing during an audio call. With Buoy, it stays the same throughout.">
+<img src="docs/buoy.png" width="804" alt="A video’s sound wave during an audio call, with Buoy’s menu above it. While Buoy is off, the wave shrinks to almost nothing. Once Buoy is switched on, it is back to normal.">
+
+</div>
