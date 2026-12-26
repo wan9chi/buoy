@@ -255,7 +255,7 @@ static void tick(void);
 - (void)mouseUp:(NSEvent *)e { if (NSPointInRect([self convertPoint:e.locationInWindow fromView:nil], self.bounds)) [onOff flip]; }
 @end
 
-@interface UI : NSObject <NSApplicationDelegate> { @public NSStatusItem *item; NSMenu *menu; NSTextField *subtitle; BigSwitch *onOff; }
+@interface UI : NSObject <NSApplicationDelegate> { @public NSStatusItem *item; NSMenu *menu; NSTextField *subtitle; BigSwitch *onOff; NSString *shownRows; NSInteger footer; }
 - (void)show:(Status *)st;
 @end
 @implementation UI
@@ -264,6 +264,10 @@ static void tick(void);
     menu = [NSMenu new]; menu.autoenablesItems = NO;
     item = [NSStatusBar.systemStatusBar statusItemWithLength:NSSquareStatusItemLength]; item.menu = menu;
     [self add:@"Buoy" detail:nil action:NULL key:@""].view = [self header];
+    [menu addItem:NSMenuItem.separatorItem];
+    [self add:@"Check Audio Permission…" detail:nil action:@selector(openPermission:) key:@""];
+    [self add:@"Quit Buoy" detail:nil action:@selector(terminate:) key:@"q"];
+    footer = 2;   // from now on, new items go above these two
     return self;
 }
 // Like the Wi-Fi menu: name, status and a big switch in one row. A view, because clicking an ordinary item closes the menu.
@@ -278,14 +282,15 @@ static void tick(void);
     row.translatesAutoresizingMaskIntoConstraints = YES; row.autoresizingMask = NSViewWidthSizable; row.frameSize = NSMakeSize(300, 48);
     return row;
 }
+- (void)insert:(NSMenuItem *)m { [menu insertItem:m atIndex:menu.numberOfItems - footer]; }
 - (NSMenuItem *)add:(NSString *)title detail:(NSString *)detail action:(SEL)action key:(NSString *)key {
     NSMenuItem *m = [[NSMenuItem alloc] initWithTitle:title action:action keyEquivalent:key];
     m.target = action == @selector(terminate:) ? (id)NSApp : self; m.subtitle = detail; m.enabled = action != NULL;
-    [menu addItem:m]; return m;
+    [self insert:m]; return m;
 }
 - (void)addSection:(NSString *)title rows:(NSArray<AppRow *> *)rows {
     if (!rows.count) return;
-    [menu addItem:[NSMenuItem sectionHeaderWithTitle:title]];
+    [self insert:[NSMenuItem sectionHeaderWithTitle:title]];
     for (AppRow *r in rows) {
         NSMenuItem *m = [self add:r->name detail:r->detail action:@selector(activate:) key:@""];
         NSImage *icon = r->path ? [NSWorkspace.sharedWorkspace iconForFile:r->path] : [NSImage imageWithSystemSymbolName:@"speaker.wave.2" accessibilityDescription:nil];
@@ -304,13 +309,18 @@ static void tick(void);
     subtitle.textColor = st->attention ? NSColor.labelColor : NSColor.secondaryLabelColor;
     onOff.on = [NSUserDefaults.standardUserDefaults boolForKey:kEnabled];   // not st: it may predate a click
     item.button.appearsDisabled = !st->enabled;
-    while (menu.numberOfItems > 1) [menu removeItemAtIndex:1];   // the header stays, so the switch isn't replaced while it is being used
-    [menu addItem:NSMenuItem.separatorItem];
+    // Replace the app rows only if they changed. Rebuilding an open menu for nothing can leave it too tall (macOS 27.3).
+    NSMutableString *rows = [NSMutableString string];
+    for (NSArray<AppRow *> *list in @[st->calls, st->playing]) {
+        for (AppRow *r in list) [rows appendFormat:@"%@\t%@\t%@\t%d\n", r->name, r->detail, r->path, r->pid];
+        [rows appendString:@"\n"];
+    }
+    if ([rows isEqual:shownRows]) return;
+    shownRows = rows;
+    while (menu.numberOfItems > 2 + footer) [menu removeItemAtIndex:2];   // all but the header and its separator, and the footer
     [self addSection:@"In a Call" rows:st->calls];
     [self addSection:@"Playing" rows:st->playing];
-    if (st->calls.count + st->playing.count) [menu addItem:NSMenuItem.separatorItem];
-    [self add:@"Check Audio Permission…" detail:nil action:@selector(openPermission:) key:@""];
-    [self add:@"Quit Buoy" detail:nil action:@selector(terminate:) key:@"q"];
+    if (st->calls.count + st->playing.count) [self insert:NSMenuItem.separatorItem];
 }
 - (void)activate:(NSMenuItem *)m { [[NSRunningApplication runningApplicationWithProcessIdentifier:[m.representedObject intValue]] activateWithOptions:0]; }
 - (void)toggle:(BigSwitch *)s {
