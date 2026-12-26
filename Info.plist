@@ -12,4 +12,7 @@
 <key>LSApplicationCategoryType</key><string>public.app-category.utilities</string>
 <key>LSUIElement</key><true/>
 <key>NSAudioCaptureUsageDescription</key><string>Replays other apps’ audio at normal volume while a call is lowering it. Nothing is recorded or saved.</string>
+<key>SUFeedURL</key><string>https://github.com/wan9chi/buoy/releases/latest/download/appcast.xml</string>
+<key>SUPublicEDKey</key><string>XZSiG5g6H1ZMUWuoojFhuwfhrUXKZ2Aq46Kf0GRCr1w=</string>
+<key>SUAllowsAutomaticUpdates</key><false/>
 </dict></plist>

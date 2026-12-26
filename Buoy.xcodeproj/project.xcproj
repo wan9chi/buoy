@@ -7,6 +7,15 @@
   "localizations": {
     "development": "en",
   },
+  "packages": [
+    {
+      "kind": "remote",
+      "repository": "https://github.com/sparkle-project/Sparkle",
+      "version": {
+        "up-to-next-major-version": "2.11.1",
+      },
+    },
+  ],
   "files": [
     { "path": "Buoy.m", "target-membership": [ "Buoy/compile-sources" ] },
     { "path": "Info.plist" },
@@ -17,6 +26,12 @@
         { "path": "AppIcon.svg" },
         { "path": "MenuActive.svg", "target-membership": [ "Buoy/resources" ] },
         { "path": "MenuIdle.svg", "target-membership": [ "Buoy/resources" ] },
+      ],
+    }, {
+      "kind": "group",
+      "path": "licenses",
+      "children": [
+        { "path": "Sparkle.txt", "target-membership": [ "Buoy/resources" ] },
       ],
     }, {
       "kind": "group",
@@ -60,13 +75,20 @@
           ],
         },
       ],
+      "package-product-members": [
+        {
+          "package": "Sparkle",
+          "product-name": "Sparkle",
+          "build-phase": { "build-phase": "frameworks" },
+        },
+      ],
       "build-settings": {
         "CODE_SIGN_IDENTITY": "-",
         "CODE_SIGN_STYLE": "Manual",
         "CURRENT_PROJECT_VERSION": "0",
-        "ENABLE_HARDENED_RUNTIME[config=Release]": "YES",
         "GENERATE_INFOPLIST_FILE": "NO",
         "INFOPLIST_FILE": "Info.plist",
+        "LD_RUNPATH_SEARCH_PATHS": "@executable_path/../Frameworks",
         "MARKETING_VERSION": "0.0.0",
         "PRODUCT_BUNDLE_IDENTIFIER": "com.wan9chi.buoy",
         "PRODUCT_NAME": "$(TARGET_NAME)",
@@ -76,6 +98,7 @@
   "build-settings": {
     "CLANG_ENABLE_MODULES": "YES",
     "CLANG_ENABLE_OBJC_ARC": "YES",
+    "COPY_PHASE_STRIP": "NO",
     "DEBUG_INFORMATION_FORMAT[config=Debug]": "dwarf",
     "DEBUG_INFORMATION_FORMAT[config=Release]": "dwarf-with-dsym",
     "ENABLE_USER_SCRIPT_SANDBOXING": "YES",

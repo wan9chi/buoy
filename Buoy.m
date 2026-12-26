@@ -17,6 +17,7 @@
 #import <CoreAudio/CoreAudio.h>
 #import <CoreAudio/AudioHardwareTapping.h>
 #import <CoreAudio/CATapDescription.h>
+#import <Sparkle/Sparkle.h>
 #import <dlfcn.h>
 #import <libproc.h>
 #import <stdatomic.h>
@@ -255,7 +256,10 @@ static void tick(void);
 - (void)mouseUp:(NSEvent *)e { if (NSPointInRect([self convertPoint:e.locationInWindow fromView:nil], self.bounds)) [onOff flip]; }
 @end
 
-@interface UI : NSObject <NSApplicationDelegate> { @public NSStatusItem *item; NSMenu *menu; NSTextField *subtitle; BigSwitch *onOff; NSString *shownRows; NSInteger footer; }
+@interface UI : NSObject <NSApplicationDelegate, SPUUpdaterDelegate, SPUStandardUserDriverDelegate> {
+    @public NSStatusItem *item; NSMenu *menu; NSTextField *subtitle; BigSwitch *onOff; NSString *shownRows; NSInteger footer;
+    SPUStandardUpdaterController *updater; NSMenuItem *updateItem; BOOL inCall; void (^install)(void);   // install: an update waiting for a call to end
+}
 - (void)show:(Status *)st;
 @end
 @implementation UI
@@ -266,8 +270,12 @@ static void tick(void);
     [self add:@"Buoy" detail:nil action:NULL key:@""].view = [self header];
     [menu addItem:NSMenuItem.separatorItem];
     [self add:@"Check Audio Permission…" detail:nil action:@selector(openPermission:) key:@""];
+    if ([NSBundle.mainBundle.infoDictionary[@"CFBundleVersion"] intValue]) {   // 0 = a local build, to which every release would look new
+        updater = [[SPUStandardUpdaterController alloc] initWithStartingUpdater:NO updaterDelegate:self userDriverDelegate:self];
+        updateItem = [self add:@"" detail:nil action:@selector(checkForUpdates:) key:@""]; [self showUpdate:nil];
+    }
     [self add:@"Quit Buoy" detail:nil action:@selector(terminate:) key:@"q"];
-    footer = 2;   // from now on, new items go above these two
+    footer = menu.numberOfItems - 2;   // from now on, new items go above these
     return self;
 }
 // Like the Wi-Fi menu: name, status and a big switch in one row. A view, because clicking an ordinary item closes the menu.
@@ -301,6 +309,7 @@ static void tick(void);
     }
 }
 - (void)show:(Status *)st {
+    if (st->inCall != inCall) { inCall = st->inCall; [self installAfterCall]; }
     NSImage *img = st->attention ? nil : [NSImage imageNamed:st->inCall ? @"MenuActive" : @"MenuIdle"];
     if (!img) img = [NSImage imageWithSystemSymbolName:@"speaker.badge.exclamationmark" accessibilityDescription:nil];
     img.template = YES; img.accessibilityDescription = st->title;
@@ -330,7 +339,10 @@ static void tick(void);
 - (void)openPermission:(id)x { [NSWorkspace.sharedWorkspace openURL:[NSURL URLWithString:@"x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?Privacy_AudioCapture"]]; }
 - (void)openMenu {
     if (item && !subtitle.stringValue.length) [self openMenuSoon];   // first status not in yet
-    else [item.button performClick:nil];                    // returns when the menu closes
+    else {
+        [item.button performClick:nil];                     // returns when the menu closes
+        [updater startUpdater];                             // not before: it may ask whether to check automatically. Later calls do nothing.
+    }
 }
 // Goes through the run loop: a menu opened from a main queue block would hold up that queue, freezing its own updates.
 - (void)openMenuSoon { [self performSelector:@selector(openMenu) withObject:nil afterDelay:0.2]; }
@@ -339,6 +351,31 @@ static void tick(void);
     dispatch_async(gEngine, ^{ dispatch_async(dispatch_get_main_queue(), ^{ [self openMenuSoon]; }); });
 }
 - (BOOL)applicationShouldHandleReopen:(NSApplication *)app hasVisibleWindows:(BOOL)visible { [self openMenuSoon]; return NO; }
+// Updates. Sparkle does the work, but it only speaks up when asked: an update it finds on its own just renames the menu item.
+- (void)showUpdate:(SUAppcastItem *)u {
+    updateItem.title = u ? [NSString stringWithFormat:@"Update to Buoy %@…", u.displayVersionString] : @"Check for Updates…";
+    updateItem.subtitle = install ? @"Installs after your call" : [@"You have version " stringByAppendingString:NSBundle.mainBundle.infoDictionary[@"CFBundleShortVersionString"]];
+    updateItem.enabled = !install;
+}
+- (void)checkForUpdates:(id)x { [updater startUpdater]; [updater checkForUpdates:nil]; }   // or brings up the update already found
+- (BOOL)supportsGentleScheduledUpdateReminders { return YES; }
+- (BOOL)standardUserDriverShouldHandleShowingScheduledUpdate:(SUAppcastItem *)u andInImmediateFocus:(BOOL)focus { return NO; }
+- (void)standardUserDriverWillHandleShowingUpdate:(BOOL)handled forUpdate:(SUAppcastItem *)u state:(SPUUserUpdateState *)s { [self showUpdate:u]; }
+- (void)standardUserDriverWillFinishUpdateSession { if (!install) [self showUpdate:nil]; }
+// Restarting would drop the call back to ducked audio for a moment, so wait. Quitting Buoy meanwhile installs the update too.
+- (BOOL)updater:(SPUUpdater *)u shouldPostponeRelaunchForUpdate:(SUAppcastItem *)update untilInvokingBlock:(void (^)(void))block {
+    if (!inCall) return NO;
+    install = block; [self showUpdate:update];
+    // Sparkle's window would stay open with a dead button. Close it, but not from within that button's own handler.
+    dispatch_async(dispatch_get_main_queue(), ^{ [self->updater.userDriver dismissUpdateInstallation]; });
+    return YES;
+}
+// A call can seem over for a moment while it switches devices, so wait until it has stayed that way.
+- (void)installAfterCall {
+    [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(installNow) object:nil];
+    if (!inCall) [self performSelector:@selector(installNow) withObject:nil afterDelay:10];
+}
+- (void)installNow { void (^go)(void) = install; if (!go) return; install = nil; [self showUpdate:nil]; go(); }
 - (void)applicationWillTerminate:(NSNotification *)n {
     // Give the original audio back. Don't hang if the engine is stuck behind a permission prompt: exiting also removes the taps.
     dispatch_semaphore_t done = dispatch_semaphore_create(0);

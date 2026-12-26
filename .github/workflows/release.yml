@@ -10,6 +10,8 @@
 #   NOTARY_KEY                  App Store Connect team API key (the text of the .p8 file)
 #   NOTARY_KEY_ID               its key ID
 #   NOTARY_ISSUER_ID            its issuer ID
+#   SPARKLE_PRIVATE_KEY         signs updates; its public half is SUPublicEDKey in Info.plist
+#                               (from Sparkle's "generate_keys --account com.wan9chi.buoy -x <file>")
 name: Release
 run-name: Release ${{ inputs.version }}
 
@@ -80,9 +82,11 @@ jobs:
           BUILD_NUMBER: ${{ github.run_number }}
         run: |
           # macOS versions are numbers only, so betas drop their suffix.
+          # The hardened runtime, which notarization requires, isn't on in the project: it stops locally signed builds loading Sparkle.
           xcodebuild archive -scheme Buoy -destination generic/platform=macOS -archivePath build/Buoy.xcarchive \
+            -clonedSourcePackagesDirPath build/SourcePackages \
             MARKETING_VERSION="${VERSION%%-*}" CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
-            CODE_SIGN_IDENTITY="Developer ID Application" DEVELOPMENT_TEAM=88B2EAWEZX
+            CODE_SIGN_IDENTITY="Developer ID Application" DEVELOPMENT_TEAM=88B2EAWEZX ENABLE_HARDENED_RUNTIME=YES
           # Exporting signs everything inside the app for distribution.
           xcodebuild -exportArchive -archivePath build/Buoy.xcarchive -exportPath build -exportOptionsPlist .github/ExportOptions.plist
 
@@ -106,6 +110,22 @@ jobs:
           spctl --assess --type execute --verbose Buoy.app
           ditto -c -k --keepParent Buoy.app Buoy.zip   # again, now with the ticket stapled
 
+      # Installed copies read the latest published release's appcast.xml, so drafts and betas aren't offered to them.
+      - name: Make the update feed
+        working-directory: build
+        env:
+          SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
+        run: |
+          mkdir feed
+          cp Buoy.zip feed/
+          # Only a link, because the release notes are written after this, in the draft.
+          echo "[What’s new in Buoy $VERSION](https://github.com/$GITHUB_REPOSITORY/releases/tag/v$VERSION)" >feed/Buoy.md
+          SourcePackages/artifacts/sparkle/Sparkle/bin/generate_appcast --ed-key-file - --embed-release-notes \
+            --download-url-prefix "https://github.com/$GITHUB_REPOSITORY/releases/download/v$VERSION/" \
+            --link "https://github.com/$GITHUB_REPOSITORY" feed <<<"$SPARKLE_PRIVATE_KEY"
+          cat feed/appcast.xml
+          grep -q sparkle:edSignature feed/appcast.xml   # it only warns if the key doesn't match the app
+
       - name: Draft the release
         working-directory: build
         env:
@@ -113,5 +133,5 @@ jobs:
         run: |
           flags=(--draft --generate-notes)
           if [[ $VERSION == *-* ]]; then flags+=(--prerelease); fi
-          gh release create "v$VERSION" Buoy.zip --repo "$GITHUB_REPOSITORY" \
+          gh release create "v$VERSION" Buoy.zip feed/appcast.xml --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" --title "Buoy $VERSION" "${flags[@]}"
