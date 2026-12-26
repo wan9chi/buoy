@@ -21,6 +21,13 @@
     { "path": "Info.plist" },
     {
       "kind": "group",
+      "path": "LetsMove",
+      "children": [
+        { "path": "PFMoveApplication.h" },
+        { "path": "PFMoveApplication.m", "target-membership": [ "Buoy/compile-sources" ] },
+      ],
+    }, {
+      "kind": "group",
       "path": "icon",
       "children": [
         { "path": "AppIcon.svg" },
@@ -104,6 +111,7 @@
     "ENABLE_USER_SCRIPT_SANDBOXING": "YES",
     "GCC_OPTIMIZATION_LEVEL[config=Debug]": "0",
     "GCC_OPTIMIZATION_LEVEL[config=Release]": "2",
+    "GCC_PREPROCESSOR_DEFINITIONS[config=Debug]": "DEBUG=1",
     "MACOSX_DEPLOYMENT_TARGET": "14.4",
     "ONLY_ACTIVE_ARCH[config=Debug]": "YES",
     "SDKROOT": "macosx",

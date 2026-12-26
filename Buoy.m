@@ -22,6 +22,7 @@
 #import <libproc.h>
 #import <stdatomic.h>
 #import <sys/file.h>
+#import "PFMoveApplication.h"
 
 typedef OSStatus (*DuckFn)(AudioDeviceID, Float32, const AudioTimeStamp *, Float32);
 static DuckFn gDuck;
@@ -482,6 +483,9 @@ int main(int argc, const char **argv) { @autoreleasepool {
         dispatch_resume(src[i]);
     }
     say(@"started, pid %d", getpid());
+#if !DEBUG   // or Xcode's builds would move out of their build folder
+    if (!testing) PFMoveToApplicationsFolderIfNecessary();   // before the timer, whose first tick can bring up the audio permission prompt
+#endif
     // Why poll instead of listening for changes? Considered and rejected (measured on macOS 27.3):
     // - Little to gain: polling adds at most 0.5 s. Switching to or from AirPods mid-call takes about 5 s,
     //   nearly all of it the call app and macOS. CPU is about 0.75% of one core, with or without a call.
