@@ -1,0 +1,110 @@
+# Builds, signs and notarizes main, then uploads it as a draft release.
+# Publishing the draft creates the tag, so a failed or abandoned release leaves no tag behind.
+#
+# Start it from the Actions tab, or with: gh workflow run release.yml -f version=1.2.0
+#
+# Needs an environment named "release", limited to main, with these secrets:
+#   DEVELOPER_ID_P12            Developer ID Application certificate and its private key, base64
+#                               (from "asc certificates export", add --p12-encoding legacy: macOS rejects the default)
+#   DEVELOPER_ID_P12_PASSWORD   password of that .p12 file
+#   NOTARY_KEY                  App Store Connect team API key (the text of the .p8 file)
+#   NOTARY_KEY_ID               its key ID
+#   NOTARY_ISSUER_ID            its issuer ID
+name: Release
+run-name: Release ${{ inputs.version }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version, like 1.2.0 or 1.2.0-beta.1
+        required: true
+        type: string
+
+permissions: {}
+
+concurrency:
+  group: release
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  release:
+    runs-on: xcode-27
+    timeout-minutes: 60
+    environment: release
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ inputs.version }}
+    steps:
+      - name: Check the version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          number='(0|[1-9][0-9]*)'
+          if ! [[ $VERSION =~ ^$number\.$number\.$number(-beta\.[1-9][0-9]*)?$ ]]; then
+            echo "::error::Not a version like 1.2.0 or 1.2.0-beta.1"
+            exit 1
+          fi
+          tags=$(gh api --paginate "repos/$GITHUB_REPOSITORY/tags" --jq '.[].name')
+          releases=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases" --jq '.[].tag_name')
+          if grep -qxF "v$VERSION" <<<"$tags"$'\n'"$releases"; then
+            echo "::error::v$VERSION already has a tag, a release or a draft"
+            exit 1
+          fi
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Import the certificate
+        env:
+          P12: ${{ secrets.DEVELOPER_ID_P12 }}
+          P12_PASSWORD: ${{ secrets.DEVELOPER_ID_P12_PASSWORD }}
+        run: |
+          keychain=$RUNNER_TEMP/release.keychain-db
+          password=$(uuidgen)
+          base64 -d <<<"$P12" >"$RUNNER_TEMP/certificate.p12"
+          security create-keychain -p "$password" "$keychain"
+          security set-keychain-settings -lut 3600 "$keychain"
+          security unlock-keychain -p "$password" "$keychain"
+          security import "$RUNNER_TEMP/certificate.p12" -k "$keychain" -P "$P12_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$password" "$keychain" >/dev/null
+          security list-keychains -d user -s "$keychain" login.keychain-db
+
+      - name: Build
+        env:
+          BUILD_NUMBER: ${{ github.run_number }}
+          SIGN_IDENTITY: Developer ID Application
+        run: VERSION=${VERSION%%-*} ./build.sh   # macOS versions are numbers only, so betas drop their suffix
+
+      - name: Notarize
+        env:
+          NOTARY_KEY: ${{ secrets.NOTARY_KEY }}
+          NOTARY_KEY_ID: ${{ secrets.NOTARY_KEY_ID }}
+          NOTARY_ISSUER_ID: ${{ secrets.NOTARY_ISSUER_ID }}
+        run: |
+          echo "$NOTARY_KEY" >"$RUNNER_TEMP/notary.p8"
+          auth=(--key "$RUNNER_TEMP/notary.p8" --key-id "$NOTARY_KEY_ID" --issuer "$NOTARY_ISSUER_ID")
+          ditto -c -k --keepParent Buoy.app Buoy.zip
+          result=$(xcrun notarytool submit Buoy.zip "${auth[@]}" --wait --timeout 30m --output-format json) || true
+          echo "$result"
+          if [ "$(jq -r .status <<<"$result")" != Accepted ]; then
+            xcrun notarytool log "$(jq -r .id <<<"$result")" "${auth[@]}"
+            exit 1
+          fi
+          xcrun stapler staple Buoy.app
+          spctl --assess --type execute --verbose Buoy.app
+          ditto -c -k --keepParent Buoy.app Buoy.zip   # again, now with the ticket stapled
+
+      - name: Draft the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          flags=(--draft --generate-notes)
+          if [[ $VERSION == *-* ]]; then flags+=(--prerelease); fi
+          gh release create "v$VERSION" Buoy.zip --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" --title "Buoy $VERSION" "${flags[@]}"

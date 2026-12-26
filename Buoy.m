@@ -428,7 +428,7 @@ int main(int argc, const char **argv) { @autoreleasepool {
     if (!gDuck) { say(@"AudioDeviceDuck missing on this macOS; giving up"); return 1; }
     BOOL testing = gCallPid || gMeasurePid;
     if (!testing) {   // two copies would replay each other
-        int fd = open([NSTemporaryDirectory() stringByAppendingPathComponent:@"local.buoy.lock"].fileSystemRepresentation, O_CREAT | O_RDWR | O_CLOEXEC, 0600);
+        int fd = open([NSTemporaryDirectory() stringByAppendingPathComponent:@"com.wan9chi.buoy.lock"].fileSystemRepresentation, O_CREAT | O_RDWR | O_CLOEXEC, 0600);
         if (fd < 0 || flock(fd, LOCK_EX | LOCK_NB)) { say(@"already running"); return 0; }
     }
     [NSUserDefaults.standardUserDefaults registerDefaults:@{kEnabled: @YES}];
