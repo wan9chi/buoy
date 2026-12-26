@@ -9,5 +9,5 @@
 <key>LSMinimumSystemVersion</key><string>14.4</string>
 <key>CFBundleIconFile</key><string>AppIcon</string>
 <key>LSUIElement</key><true/>
-<key>NSAudioCaptureUsageDescription</key><string>Replays your browser's audio at normal volume while a call is lowering it. Nothing is recorded or saved.</string>
+<key>NSAudioCaptureUsageDescription</key><string>Replays other apps’ audio at normal volume while a call is lowering it. Nothing is recorded or saved.</string>
 </dict></plist>
