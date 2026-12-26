@@ -1,10 +1,5 @@
-# Built by build.sh
-/Buoy.app/
-/icon/AppIcon.iconset/
-*.icns
-*.png
-# The README picture has screenshots in it, so it is not built from an SVG
-!/docs/buoy.png
+/build/
+xcuserdata/
 
 *.log
 *.zip

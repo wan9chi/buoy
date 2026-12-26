@@ -1,0 +1,94 @@
+{
+  "default-configuration": "Release",
+  "configurations": [
+    "Debug",
+    "Release",
+  ],
+  "localizations": {
+    "development": "en",
+  },
+  "files": [
+    { "path": "Buoy.m", "target-membership": [ "Buoy/compile-sources" ] },
+    { "path": "Info.plist" },
+    {
+      "kind": "group",
+      "path": "icon",
+      "children": [
+        { "path": "AppIcon.svg" },
+        { "path": "MenuActive.svg", "target-membership": [ "Buoy/resources" ] },
+        { "path": "MenuIdle.svg", "target-membership": [ "Buoy/resources" ] },
+      ],
+    }, {
+      "kind": "group",
+      "name": "Products",
+      "children": [
+        { "path": "<PRODUCTS>/Buoy.app", "id": "0DF793CD30E0344000AB51C1", "type": "wrapper.application", "index": false },
+      ],
+    },
+  ],
+  "targets": [
+    {
+      "name": "Buoy",
+      "id": "0DF793CC30E0344000AB51C1",
+      "product": "Products/Buoy.app",
+      "product-type": "application",
+      "build-phases": [
+        "compile-sources",
+        "frameworks",
+        "resources",
+        {
+          "kind": "script",
+          "name": "Make App Icon",
+          "input-paths": [
+            "$(SRCROOT)/icon/AppIcon.svg",
+          ],
+          "output-paths": [
+            "$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/AppIcon.icns",
+          ],
+          "shell": "/bin/sh",
+          "script": [
+            "# The SVG is the only source of the app icon.",
+            "set -e",
+            "iconset=\"$DERIVED_FILE_DIR/AppIcon.iconset\"",
+            "mkdir -p \"$iconset\"",
+            "for size in 16 32 128 256 512; do",
+            "  sips -s format png -z $size $size \"$SCRIPT_INPUT_FILE_0\" --out \"$iconset/icon_${size}x$size.png\" >/dev/null",
+            "  sips -s format png -z $((size * 2)) $((size * 2)) \"$SCRIPT_INPUT_FILE_0\" --out \"$iconset/icon_${size}x$size@2x.png\" >/dev/null",
+            "done",
+            "iconutil -c icns \"$iconset\" -o \"$SCRIPT_OUTPUT_FILE_0\"",
+            "",
+          ],
+        },
+      ],
+      "build-settings": {
+        "CODE_SIGN_IDENTITY": "-",
+        "CODE_SIGN_STYLE": "Manual",
+        "CURRENT_PROJECT_VERSION": "0",
+        "ENABLE_HARDENED_RUNTIME[config=Release]": "YES",
+        "GENERATE_INFOPLIST_FILE": "NO",
+        "INFOPLIST_FILE": "Info.plist",
+        "MARKETING_VERSION": "0.0.0",
+        "PRODUCT_BUNDLE_IDENTIFIER": "com.wan9chi.buoy",
+        "PRODUCT_NAME": "$(TARGET_NAME)",
+      },
+    },
+  ],
+  "build-settings": {
+    "CLANG_ENABLE_MODULES": "YES",
+    "CLANG_ENABLE_OBJC_ARC": "YES",
+    "DEBUG_INFORMATION_FORMAT[config=Debug]": "dwarf",
+    "DEBUG_INFORMATION_FORMAT[config=Release]": "dwarf-with-dsym",
+    "ENABLE_USER_SCRIPT_SANDBOXING": "YES",
+    "GCC_OPTIMIZATION_LEVEL[config=Debug]": "0",
+    "GCC_OPTIMIZATION_LEVEL[config=Release]": "2",
+    "MACOSX_DEPLOYMENT_TARGET": "14.4",
+    "ONLY_ACTIVE_ARCH[config=Debug]": "YES",
+    "SDKROOT": "macosx",
+    "WARNING_CFLAGS": [
+      "-Wall",
+      "-Werror=unguarded-availability",
+      "-Werror=unguarded-availability-new",
+    ],
+  },
+  "last-upgrade": "27.2",
+}
