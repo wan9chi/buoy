@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#16245C"/><stop offset="1" stop-color="#2F7FD6"/></linearGradient>
+    <radialGradient id="ball" cx=".36" cy=".28" r=".85"><stop offset="0" stop-color="#FF7F73"/><stop offset=".5" stop-color="#F0384A"/><stop offset="1" stop-color="#A81238"/></radialGradient>
+    <linearGradient id="band" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".55" stop-color="#FFF7F0"/><stop offset="1" stop-color="#D9D3E6"/></linearGradient>
+    <linearGradient id="back" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4FC3F0"/><stop offset="1" stop-color="#2A86D1"/></linearGradient>
+    <linearGradient id="front" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8CE6F7"/><stop offset="1" stop-color="#2E9BDD"/></linearGradient>
+    <clipPath id="tile"><rect x="100" y="100" width="824" height="824" rx="186"/></clipPath>
+    <clipPath id="sphere"><circle cx="512" cy="600" r="204"/></clipPath>
+  </defs>
+  <g clip-path="url(#tile)">
+    <rect x="100" y="100" width="824" height="824" fill="url(#sky)"/>
+    <path d="M60 690 q57 -62 114 0 t114 0 t114 0 t114 0 t114 0 t114 0 t114 0 t114 0 V940 H60 Z" fill="url(#back)"/>
+    <g transform="rotate(10 512 640)">
+      <g fill="none" stroke="#FFFFFF" stroke-width="34" stroke-linecap="round">
+        <path d="M612 218 a124 124 0 0 1 0 152"/><path d="M412 218 a124 124 0 0 0 0 152"/>
+        <path d="M684 168 a210 210 0 0 1 0 252" opacity=".55"/><path d="M340 168 a210 210 0 0 0 0 252" opacity=".55"/>
+      </g>
+      <rect x="486" y="320" width="52" height="100" fill="#FFF7F0"/>
+      <circle cx="512" cy="294" r="50" fill="#FFD65C"/>
+      <circle cx="512" cy="600" r="204" fill="url(#ball)"/>
+      <path clip-path="url(#sphere)" d="M290 548 Q512 634 734 548 V642 Q512 728 290 642 Z" fill="url(#band)"/>
+      <ellipse cx="434" cy="478" rx="54" ry="28" transform="rotate(-36 434 478)" fill="#FFFFFF" opacity=".5"/>
+    </g>
+    <path d="M20 738 q68 -84 136 0 t136 0 t136 0 t136 0 t136 0 t136 0 t136 0 V940 H20 Z" fill="url(#front)"/>
+  </g>
+</svg>
