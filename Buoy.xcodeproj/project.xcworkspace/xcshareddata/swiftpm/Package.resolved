@@ -1,6 +1,15 @@
 {
-  "originHash" : "e721da7f9826abdffcb6185e886155efa2514bd6234475f1afa893e29eb258d6",
+  "originHash" : "17852e3d932d7cc356ab5e06dab13d14e03fce2d17e5fafcfbee2b3642edfc52",
   "pins" : [
+    {
+      "identity" : "letsmove",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/wan9chi/LetsMove",
+      "state" : {
+        "revision" : "31835dff3a579ef23433f4c1af5c17cf226624bd",
+        "version" : "2.0.0"
+      }
+    },
     {
       "identity" : "sparkle",
       "kind" : "remoteSourceControl",

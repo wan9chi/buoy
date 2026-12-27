@@ -22,7 +22,7 @@
 #import <libproc.h>
 #import <stdatomic.h>
 #import <sys/file.h>
-#import "PFMoveApplication.h"
+@import LetsMove;
 
 typedef OSStatus (*DuckFn)(AudioDeviceID, Float32, const AudioTimeStamp *, Float32);
 static DuckFn gDuck;
